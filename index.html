@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#c0c0c0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Minesweeper" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Infinite Minesweeper</title>
+  <style>
+    * {
+      margin: 0; padding: 0; box-sizing: border-box;
+      user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%; height: 100dvh; overflow: hidden; background: #808080;
+      /* No pull-to-refresh, no rubber-banding, no scroll chaining. */
+      overscroll-behavior: none;
+      /* Browser claims no touch gestures: no pinch/double-tap page zoom,
+         no edge-swipe navigation where the platform honours this. */
+      touch-action: none;
+      -webkit-text-size-adjust: 100%;
+      position: fixed; inset: 0;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #hud {
+      position: fixed;
+      top: calc(8px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      font: bold 14px/1.4 system-ui, sans-serif;
+      padding: 4px 12px;
+      border-radius: 12px;
+      display: flex;
+      gap: 16px;
+      pointer-events: none;
+      touch-action: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <span id="hud-flags">🚩 0</span>
+    <span id="hud-zoom">×1.00</span>
+    <span id="hud-chunks">✓ 0</span>
+  </div>
+  <script type="module" src="src/main.ts"></script>
+</body>
+</html>
