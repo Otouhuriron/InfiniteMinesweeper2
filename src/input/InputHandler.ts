@@ -36,8 +36,7 @@ export class InputHandler {
   private lastPinchMidX = 0;
   private lastPinchMidY = 0;
 
-  // Pan velocity samples (screen px, timestamp ms)
-  private panSamples: { x: number; y: number; t: number }[] = [];
+  private panStarted = false;
 
   readonly press: PressState = { active: false, x: 0, y: 0, longPressProgress: 0 };
 
@@ -127,7 +126,6 @@ export class InputHandler {
   private onPointerDown(e: PointerEvent): void {
     e.preventDefault();
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
-    this.camera.stopInertia();
 
     const snap: PointerSnapshot = {
       id: e.pointerId,
@@ -141,7 +139,7 @@ export class InputHandler {
 
     if (this.pointers.size === 1) {
       this.gesture = 'tap';
-      this.panSamples = [{ x: e.clientX, y: e.clientY, t: snap.startTime }];
+      this.panStarted = false;
       this.press.active = true;
       this.press.x = e.clientX;
       this.press.y = e.clientY;
@@ -188,15 +186,13 @@ export class InputHandler {
     if (this.pointers.size === 1) {
       if (snap.moved && this.gesture !== 'longpress') {
         this.gesture = 'pan';
-        const dx = snap.x - prevX;
-        const dy = snap.y - prevY;
+        // First pan move applies the full displacement from touch-down,
+        // including the threshold distance, so the board does not lag
+        // behind the finger by PAN_THRESHOLD_PX. After that, 1:1.
+        const dx = this.panStarted ? snap.x - prevX : snap.x - snap.startX;
+        const dy = this.panStarted ? snap.y - prevY : snap.y - snap.startY;
+        this.panStarted = true;
         this.onAction({ type: 'pan', dx, dy });
-        const now = performance.now();
-        this.panSamples.push({ x: snap.x, y: snap.y, t: now });
-        // Keep only the last 120ms for velocity estimation.
-        while (this.panSamples.length > 2 && now - this.panSamples[0].t > 120) {
-          this.panSamples.shift();
-        }
       }
     } else if (this.pointers.size === 2) {
       this.gesture = 'pinch';
@@ -244,9 +240,7 @@ export class InputHandler {
           this.onAction({ type: 'flag', wx: cell.wx, wy: cell.wy });
         }
       } else if (this.gesture === 'pan') {
-        // Flick: hand velocity to the camera for inertial glide.
-        const v = this.panVelocity();
-        this.camera.fling(v.x, v.y);
+        // No inertia: the board stops where the finger stops.
       } else if (!snap.moved && elapsed < LONG_PRESS_MS && this.gesture === 'tap') {
         this.handleTap(snap);
       }
@@ -260,7 +254,7 @@ export class InputHandler {
       remaining.startY = remaining.y;
       remaining.moved = true; // don't treat the lift-off as a tap
       this.gesture = 'pan';
-      this.panSamples = [{ x: remaining.x, y: remaining.y, t: performance.now() }];
+      this.panStarted = true; // already tracking 1:1 from here
     }
   }
 
@@ -278,21 +272,6 @@ export class InputHandler {
     if (this.cellActionsLocked) return;
     const cell = this.camera.screenToCell(snap.startX, snap.startY, this.cssW(), this.cssH());
     this.onAction({ type: 'reveal', wx: cell.wx, wy: cell.wy });
-  }
-
-  private panVelocity(): { x: number; y: number } {
-    const samples = this.panSamples;
-    if (samples.length < 2) return { x: 0, y: 0 };
-    const first = samples[0];
-    const last = samples[samples.length - 1];
-    const dt = (last.t - first.t) / 1000;
-    if (dt <= 0.01) return { x: 0, y: 0 };
-    // If the finger paused before lifting, don't fling.
-    if (performance.now() - last.t > 80) return { x: 0, y: 0 };
-    return {
-      x: (last.x - first.x) / dt,
-      y: (last.y - first.y) / dt,
-    };
   }
 
   // ── Wheel ─────────────────────────────────────────────────────────────────

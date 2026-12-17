@@ -5,6 +5,12 @@ import { ChunkRenderer } from './ChunkRenderer';
 import type { ChunkManager } from '../core/ChunkManager';
 import type { InputHandler } from '../input/InputHandler';
 
+interface ConfettiParticle {
+  x: number; y: number; vx: number; vy: number;
+  rot: number; vr: number; w: number; h: number;
+  color: string; life: number; ttl: number;
+}
+
 export class Renderer {
   private readonly camera: Camera;
   private readonly chunkRenderer: ChunkRenderer;
@@ -15,8 +21,7 @@ export class Renderer {
 
   /** Set by App so press feedback can be drawn. */
   input: InputHandler | null = null;
-  /** Called when the camera moved on its own (smoothing / inertia). */
-  onCameraMoved: (() => void) | null = null;
+  private confetti: ConfettiParticle[] = [];
 
   private readonly hudFlags: HTMLElement;
   private readonly hudZoom: HTMLElement;
@@ -42,11 +47,7 @@ export class Renderer {
     const loop = (now: number) => {
       const dt = (now - this.lastFrameTime) / 1000;
       this.lastFrameTime = now;
-      const W = this.canvas.clientWidth;
-      const H = this.canvas.clientHeight;
-      if (this.camera.update(dt, W, H)) {
-        this.onCameraMoved?.();
-      }
+      this.updateConfetti(Math.min(dt, 1 / 20));
       this.input?.tickPress(now);
       this.render(state, manager);
       this.animFrameId = requestAnimationFrame(loop);
@@ -97,6 +98,8 @@ export class Renderer {
       }
     }
 
+    this.drawConfetti(ctx);
+
     ctx.restore();
 
     this.drawPressFeedback(W, H);
@@ -105,6 +108,56 @@ export class Renderer {
     this.hudZoom.textContent   = `×${camera.zoom.toFixed(2)}` +
       (CELL_SIZE * camera.zoom < TAP_MIN_CELL_PX ? ' 俯瞰' : '');
     this.hudChunks.textContent = `⭐ ${state.clearPoints}pt`;
+  }
+
+  /** Paper burst over a freshly cleared chunk. World coordinates. */
+  burstConfetti(cx: number, cy: number): void {
+    const colors = ['#e02020', '#ffd23e', '#3e9bff', '#37c978', '#ff8ac2', '#ffffff'];
+    const ox = cx * CHUNK_PX;
+    const oy = cy * CHUNK_PX;
+    for (let i = 0; i < 90; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 60 + Math.random() * 260;
+      this.confetti.push({
+        x: ox + CHUNK_PX / 2 + (Math.random() - 0.5) * CHUNK_PX * 0.7,
+        y: oy + CHUNK_PX / 2 + (Math.random() - 0.5) * CHUNK_PX * 0.7,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 220,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 14,
+        w: 5 + Math.random() * 5,
+        h: 3 + Math.random() * 4,
+        color: colors[i % colors.length],
+        life: 0,
+        ttl: 0.7 + Math.random() * 0.45,
+      });
+    }
+  }
+
+  private updateConfetti(dt: number): void {
+    if (this.confetti.length === 0) return;
+    for (const p of this.confetti) {
+      p.life += dt;
+      p.vy += 620 * dt; // gravity, world px/s^2
+      p.vx *= Math.exp(-1.6 * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+    }
+    this.confetti = this.confetti.filter((p) => p.life < p.ttl);
+  }
+
+  private drawConfetti(ctx: CanvasRenderingContext2D): void {
+    for (const p of this.confetti) {
+      const fade = 1 - Math.max(0, p.life / p.ttl - 0.6) / 0.4;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, fade);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
   }
 
   /** Cell highlight under the finger + long-press progress ring. */

@@ -36,16 +36,10 @@ export class App {
       this.handleAction(action);
     });
     this.renderer.input = this.input;
-    this.renderer.onCameraMoved = () => {
-      this.state.cameraX = this.camera.x;
-      this.state.cameraY = this.camera.y;
-      this.state.zoom = this.camera.zoom;
-      this.persistence.saveMeta(this.state);
-      const c = this.renderer.getCanvas();
-      this.preloadRange(
-        ...this.rangeArgs(this.camera.getVisibleChunkRange(c.clientWidth, c.clientHeight, 1)),
-      );
-    };
+
+    this.manager.onChunkCleared((cx, cy) => {
+      this.renderer.burstConfetti(cx, cy);
+    });
 
     this.manager.onSave((key, chunk) => {
       this.persistence.saveChunk(key, chunk);
@@ -123,8 +117,13 @@ export class App {
 
       case 'zoom':
         this.camera.applyZoom(action.factor, action.originX, action.originY, W, H);
+        this.state.cameraX = this.camera.x;
+        this.state.cameraY = this.camera.y;
         this.state.zoom = this.camera.zoom;
         this.persistence.saveMeta(this.state);
+        this.preloadRange(
+          ...this.rangeArgs(this.camera.getVisibleChunkRange(W, H, 1)),
+        );
         break;
     }
   }

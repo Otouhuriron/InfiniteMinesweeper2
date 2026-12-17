@@ -3,6 +3,7 @@ import { CHUNK_SIZE, MAX_CHUNKS_IN_MEMORY, MAX_BFS_CELLS, RELEASE_COST } from '.
 import { ChunkGenerator } from './ChunkGenerator';
 
 type SaveCallback = (key: string, chunk: Chunk) => void;
+type ClearedCallback = (cx: number, cy: number) => void;
 
 export class ChunkManager {
   private generator: ChunkGenerator;
@@ -10,6 +11,7 @@ export class ChunkManager {
   /** LRU order: front = most recently used */
   private readonly lruOrder: string[] = [];
   private saveCallback: SaveCallback | null = null;
+  private clearedCallback: ClearedCallback | null = null;
 
   constructor(private readonly state: GameState) {
     this.generator = new ChunkGenerator(state.seed);
@@ -18,6 +20,11 @@ export class ChunkManager {
 
   onSave(cb: SaveCallback): void {
     this.saveCallback = cb;
+  }
+
+  /** Fired once, at the moment a chunk transitions to Cleared. */
+  onChunkCleared(cb: ClearedCallback): void {
+    this.clearedCallback = cb;
   }
 
   /** Re-create the generator after the seed is loaded from save data. */
@@ -339,6 +346,7 @@ export class ChunkManager {
       this.state.totalCleared++;
       this.state.clearPoints++;
       this.scheduleSave(this.chunkKey(cx, cy), chunk);
+      this.clearedCallback?.(cx, cy);
       return true;
     }
     return false;

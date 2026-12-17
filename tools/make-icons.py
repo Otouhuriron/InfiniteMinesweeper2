@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate PWA icons from hand-authored 16x16 pixel maps.
 
-Same palette/maps as src/render/ChunkRenderer.ts: beveled tile + mine.
+Same palette/maps as src/render/ChunkRenderer.ts: beveled tile + flag.
 Run: python3 tools/make-icons.py
 """
 from PIL import Image
@@ -12,22 +12,22 @@ PALETTE = {
     'S': '#808080', 'D': '#404040', 'K': '#141414', 'R': '#e02020',
 }
 
-# Dedicated icon map: beveled tile, mine, small flag.
+# Dedicated icon map: beveled tile with a flag only.
 ICON_MAP = [
     'WWWWWWWWWWWWWWWW',
     'WLLLLLLLLLLLLLSD',
-    'WLFFFFKKFFFFFFSD',
-    'WLKFFFKKFFFKFFSD',
-    'WLFKFKKKKFKFFFSD',
-    'WLFFKWWKKKFFFFSD',
-    'WKKFKWKKKKFKKFSD',
-    'WKKFKKKKKKRRRKSD',
-    'WLFFKKKKKKFRRKSD',
-    'WLFFKKKKKKFFRKSD',
-    'WLFKFKKKKFFFFKSD',
-    'WLKFFFKKFFFFFKSD',
-    'WLFFFFKKFFFFFKSD',
-    'WLFFFFFFFFFKKKKD',
+    'WLFFFFFKKFFFFFSD',
+    'WLFFFFFKKRRRRFSD',
+    'WLFFFFFKKRRRRRSD',
+    'WLFFFFFKKRRRRRSD',
+    'WLFFFFFKKRRRRFSD',
+    'WLFFFFFKKRRFFFSD',
+    'WLFFFFFKKFFFFFSD',
+    'WLFFFFFKKFFFFFSD',
+    'WLFFFFFKKFFFFFSD',
+    'WLFFFFFKKFFFFFSD',
+    'WLFFFKKKKKKFFFSD',
+    'WLFFKKKKKKKKFFSD',
     'WSSSSSSSSSSSSSSD',
     'DDDDDDDDDDDDDDDD',
 ]
